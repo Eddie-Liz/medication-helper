@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>用藥小幫手</title>
+<style>
+:root{color-scheme:light;--ink:#17362e;--muted:#50665e;--line:#d6e4dc;--soft:#edf5f0;--green:#12654e;--paper:#fff}
+*{box-sizing:border-box}body{margin:0;background:#f5f8f6;color:var(--ink);font:1rem/1.6 system-ui,"Microsoft JhengHei",sans-serif}header{background:var(--paper);border-bottom:1px solid var(--line)}.bar,main{max-width:1040px;margin:auto;padding:0 24px}.bar{display:flex;justify-content:space-between;align-items:center;min-height:72px;gap:16px}.brand{font-weight:800;font-size:1.2rem}.logo{display:inline-grid;place-items:center;background:var(--green);color:white;border-radius:10px;width:34px;height:34px;margin-right:9px}.muted,small{color:var(--muted)}main{padding-top:28px;padding-bottom:52px}nav,.actions,.heading{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.heading{justify-content:space-between}nav{margin-bottom:18px}h1,h2,h3,p{margin:0}h1{font-size:clamp(2rem,5vw,3rem);letter-spacing:-.04em}h2{font-size:1.3rem}h3{font-size:1.08rem}.banner{background:#123f33;color:#fff;border-radius:22px;padding:24px clamp(20px,5vw,38px);margin-bottom:22px}.banner p{color:#d8ebe0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.panel,.row{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:12px}.row{display:grid;grid-template-columns:minmax(78px,auto) 1fr;gap:8px 16px}.row .actions{grid-column:2}.time{font-size:1.5rem;font-weight:800;font-variant-numeric:tabular-nums}.chip{display:inline-block;background:var(--soft);border-radius:20px;padding:2px 10px;font-size:.9rem;margin-top:5px}.due{border-color:#a97a20;background:#fff9e8}button,input,textarea,select{font:inherit}button{background:white;border:1px solid #a9c3b6;color:var(--ink);padding:8px 14px;border-radius:10px;cursor:pointer;font-weight:650}button:hover{background:var(--soft)}.primary,nav button[aria-selected=true]{background:var(--green);color:white;border-color:var(--green)}.primary:hover,nav button[aria-selected=true]:hover{background:#0e503e}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #388c73;outline-offset:2px}.stack>*+*{margin-top:12px}label{display:grid;gap:4px;font-weight:650}input,textarea,select{width:100%;padding:9px;border:1px solid #9fb9aa;border-radius:8px;background:white;color:var(--ink)}textarea{resize:vertical}dialog{max-width:500px;width:calc(100% - 32px);border:1px solid var(--line);border-radius:20px;padding:24px;color:var(--ink)}dialog::backdrop{background:#12342ca0}#message{min-height:1.6em;color:var(--green)}blockquote{margin:0;padding:12px 14px;background:var(--soft);border-left:3px solid var(--green);white-space:pre-wrap}#questions{padding-left:23px}#questions li{margin-bottom:8px;overflow-wrap:anywhere}#questions button{margin-left:8px}a{color:var(--green)}footer{margin-top:28px}.spaced{margin:12px 0} [hidden]{display:none!important}@media(max-width:630px){.grid{grid-template-columns:1fr}.bar,main{padding-left:16px;padding-right:16px}.row{gap:6px 10px}.row .actions{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<header><div class="bar"><span class="brand"><span class="logo" aria-hidden="true">＋</span>用藥小幫手</span><small>醫療資訊概論 B06</small></div></header>
+<main>
+<nav aria-label="功能" role="tablist">
+<button id="today-tab" role="tab" aria-selected="true" aria-controls="today">今日用藥</button>
+<button id="guide-tab" role="tab" aria-selected="false" aria-controls="guide">衛教與提問</button>
+</nav>
+<p id="message" role="status"></p>
+<section id="today" role="tabpanel" aria-labelledby="today-tab">
+<div class="banner heading"><div><p id="date"></p><h1>今日用藥</h1><p id="count"></p></div><button id="add">＋ 新增用藥</button></div>
+<div class="heading spaced"><h2>用藥時程</h2><button id="demo">加入即時提醒測試</button></div>
+<p class="muted spaced">頁面開啟時會顯示提醒。「稍後處理」會在 5 分鐘後再次提醒，原定時程照常保留。</p>
+<div id="schedule"></div>
+</section>
+<section id="guide" role="tabpanel" aria-labelledby="guide-tab" hidden>
+<div class="banner"><h1>衛教與提問</h1><p>並排閱讀白話摘要和原文，記下想向藥師確認的問題。</p></div>
+<div class="panel stack">
+<form id="source-search" class="stack">
+<label>查詢衛教資料<input name="query" required maxlength="120" placeholder="輸入品項、許可證字號或衛教標題"></label>
+<button>搜尋</button>
+</form>
+<details id="source-details"><summary>新增已核對的衛教來源</summary>
+<form id="source-form" class="stack spaced">
+<label>查詢名稱或許可證字號<input name="key" required maxlength="120" placeholder="例如：範例藥品 B"></label>
+<label>文件名稱<input name="title" required maxlength="120"></label>
+<label>來源網址<input name="url" type="url" placeholder="https://…（模擬資料可留空）"></label>
+<label>衛教原文<textarea name="original" required maxlength="4000" rows="4"></textarea></label>
+<label style="display:flex;align-items:center"><input name="confirmed" type="checkbox" required style="width:auto">我已確認原文與查詢品項相符，或這是課堂模擬資料</label>
+<button class="primary">儲存來源</button>
+</form>
+</details>
+<label>衛教資料<select id="source"><option value="demo">模擬衛教｜如何核對藥袋資訊</option><option value="schedule">模擬衛教｜如何把藥袋指示記進提醒</option><option value="multiple">模擬衛教｜如何整理多張藥袋</option><option value="questions">模擬衛教｜如何準備想問藥師的問題</option><option value="missing">模擬情境｜缺少來源</option></select></label>
+<button id="summary" class="primary">預覽白話摘要</button>
+<div id="education" class="stack" aria-live="polite"></div>
+</div>
+<div class="panel stack">
+<h2>想問藥師的問題</h2>
+<form id="question-form" class="stack">
+<label>問題<textarea name="question" rows="2" maxlength="240" required placeholder="例如：藥袋上這段文字是什麼意思？"></textarea></label>
+<button class="primary">儲存問題</button>
+</form>
+<ul id="questions"></ul>
+</div>
+</section>
+<footer class="muted"><small>課堂原型。請用模擬資料操作。用藥與提問紀錄儲存在本機瀏覽器。</small> <button id="reset">重設示範資料</button></footer>
+</main>
+<dialog id="add-dialog"><form id="medicine-form" class="stack">
+<div class="heading"><h2>新增用藥</h2><button id="cancel" type="button">取消</button></div>
+<label>藥名<input name="name" required maxlength="60" placeholder="例如：範例藥品 B"></label>
+<label>每天提醒時間<input name="time" type="time" required></label>
+<label>藥袋指示<textarea name="directions" required maxlength="240" rows="2"></textarea></label>
+<label style="display:flex;align-items:center"><input name="confirmed" type="checkbox" required style="width:auto">我已核對品項、時程及藥袋指示</label>
+<button class="primary">確認儲存</button>
+</form></dialog>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const storageKey = 'b06-medication-helper-v1';
+function demoData() {
+  return {meds:[{id:'sample',name:'範例藥品 A',time:'08:00',directions:'依已確認的藥袋指示服用。'}],daily:{},questions:[],sources:[]};
+}
+let state;
+try { state = JSON.parse(localStorage.getItem(storageKey)) || demoData(); }
+catch { state = demoData(); }
+state.sources ??= [];
+const id = () => Date.now().toString(36) + Math.random().toString(36).slice(2);
+const two = value => String(value).padStart(2,'0');
+const timeOf = date => two(date.getHours()) + ':' + two(date.getMinutes());
+const dayOf = date => [date.getFullYear(),two(date.getMonth()+1),two(date.getDate())].join('-');
+function say(message) { $('message').textContent = message; }
+function save() {
+  try { localStorage.setItem(storageKey,JSON.stringify(state)); return true; }
+  catch { say('瀏覽器未能儲存資料，這次操作只保留到關閉頁面。'); return false; }
+}
+function element(tag,value,css) {
+  const node = document.createElement(tag);
+  if (value) node.textContent = value;
+  if (css) node.className = css;
+  return node;
+}
+function button(label,handler,css) {
+  const node = element('button',label,css);
+  node.onclick = handler;
+  return node;
+}
+let rendered = '';
+function renderToday(force = false) {
+  const now = new Date();
+  const day = dayOf(now);
+  const key = day + timeOf(now);
+  if (!force && key === rendered) return;
+  rendered = key;
+  const records = state.daily[day] || {};
+  const meds = state.meds.filter(med => !med.once || dayOf(new Date(med.once)) === day)
+    .sort((left,right) => left.time.localeCompare(right.time));
+  $('date').textContent = new Intl.DateTimeFormat('zh-TW',{dateStyle:'full'}).format(now);
+  const completed = meds.filter(med => records[med.id]?.status === 'taken').length;
+  $('count').textContent = '已記錄服用 ' + completed + ' 筆，共 ' + meds.length + ' 筆';
+  $('schedule').replaceChildren();
+  if (!meds.length) $('schedule').append(element('p','今天還沒有排定用藥。','panel'));
+  for (const med of meds) {
+    const record = records[med.id];
+    const scheduled = med.once || new Date(day + 'T' + med.time).getTime();
+    const due = (!record || record.status === 'later') && now.getTime() >= (record?.until || scheduled);
+    const row = element('article',null,due?'row due':'row');
+    const info = element('div');
+    const status = record?.status === 'taken' ? '已服用' : due ? '提醒時間已到' :
+      record?.status === 'later' ? '稍後提醒 ' + timeOf(new Date(record.until)) : '尚未記錄';
+    info.append(element('h3',med.name),element('p',med.directions,'muted'),element('span',status,'chip'));
+    const actions = element('div',null,'actions');
+    function recordStatus(status) {
+      state.daily[day] ||= {};
+      state.daily[day][med.id] = {status,until:status === 'later' ? Date.now()+300000 : null};
+      if (save()) say(status === 'taken' ? '已儲存服用紀錄。' : '已設定 5 分鐘後再次提醒。');
+      renderToday(true);
+    }
+    if (record?.status !== 'taken') {
+      actions.append(button('記錄已服用',() => recordStatus('taken'),'primary'),
+        button('稍後處理',() => recordStatus('later')));
+    } else {
+      actions.append(button('撤銷紀錄',() => {
+        delete state.daily[day][med.id];
+        if (save()) say('已撤銷這筆服用紀錄。');
+        renderToday(true);
+      }));
+    }
+    actions.append(button('移除時程',() => {
+      if (!confirm('要移除「'+med.name+'」的時程嗎？')) return;
+      state.meds = state.meds.filter(item => item.id !== med.id);
+      if (save()) say('已移除時程。');
+      renderToday(true);
+    }));
+    row.append(element('div',med.time,'time'),info,actions);
+    $('schedule').append(row);
+  }
+}
+function renderQuestions() {
+  $('questions').replaceChildren();
+  for (const question of state.questions) {
+    const item = element('li',question.text);
+    item.append(button('刪除',() => {
+      state.questions = state.questions.filter(saved => saved.id !== question.id);
+      if (save()) say('已刪除問題。');
+      renderQuestions();
+    }));
+    $('questions').append(item);
+  }
+}
+function switchTab(target) {
+  for (const tab of ['today','guide']) {
+    $(tab).hidden = tab !== target;
+    $(tab+'-tab').setAttribute('aria-selected',String(tab === target));
+  }
+}
+$('today-tab').onclick = () => switchTab('today');
+$('guide-tab').onclick = () => switchTab('guide');
+$('add').onclick = () => $('add-dialog').showModal();
+$('cancel').onclick = () => $('add-dialog').close();
+$('medicine-form').onsubmit = event => {
+  event.preventDefault();
+  const data = new FormData(event.currentTarget);
+  const name = data.get('name').trim();
+  const directions = data.get('directions').trim();
+  if (!name || !directions) { say('請填寫藥名及藥袋指示。'); return; }
+  state.meds.push({id:id(),name,time:data.get('time'),directions});
+  event.currentTarget.reset();
+  $('add-dialog').close();
+  if (save()) say('已新增用藥時程。');
+  renderToday(true);
+};
+$('demo').onclick = () => {
+  const now = new Date();
+  state.meds.push({id:id(),name:'提醒功能測試',time:timeOf(now),directions:'這是一筆即時提醒測試。',once:now.getTime()});
+  if (save()) say('提醒時間已到。請在下方操作測試卡片。');
+  renderToday(true);
+};
+const educationTopics = {
+  "demo": {
+    "summary": "拿到藥袋後，先對照姓名、藥名與藥袋指示。如果看不懂指示，請向藥師確認。",
+    "original": "領取藥品後，應核對藥袋所載之姓名、藥品名稱與用藥指示。如對指示有疑義，請向藥師確認。"
+  },
+  "schedule": {
+    "summary": "先抄下藥袋上的用法。時間確認後再設定提醒，有不清楚的地方先問藥師。",
+    "original": "建立用藥提醒時，應保留藥袋上的原始用法，於時程確認後再輸入提醒時間。如用法或時程有疑義，請向藥師確認。"
+  },
+  "multiple": {
+    "summary": "每張藥袋各記一筆，寫下藥名和袋上的指示。分不清楚是哪一袋時，把藥袋帶去問藥師。",
+    "original": "整理多張藥袋時，應逐袋記錄藥品名稱與個別用藥指示。若無法確認藥品與藥袋的對應，請攜帶藥袋向藥師確認。"
+  },
+  "questions": {
+    "summary": "把看不懂的藥袋文字抄下來，寫下想問的問題。詢問時帶上原藥袋，方便一起核對。",
+    "original": "如對藥袋文字有疑問，可摘錄原文並列出欲確認的問題。諮詢時可攜帶原藥袋，以便核對資訊。"
+  }
+};
+const normalize = value => value.normalize('NFKC').trim().toLocaleLowerCase('zh-TW');
+const customPrefix = 'source-';
+const selector = $('source');
+const builtinOptions = Array.from(selector.options).filter(option => option.value !== 'missing');
+function renderSources() {
+  selector.querySelectorAll('[data-custom]').forEach(option => option.remove());
+  for (const source of state.sources) {
+    const option = element('option',source.title);
+    option.value = source.id;
+    option.dataset.custom = '';
+    selector.insertBefore(option,selector.querySelector('[value="missing"]'));
+  }
+}
+function findSource(query) {
+  const custom = state.sources.find(source => normalize(source.key) === query);
+  if (custom) return custom.id;
+  const builtin = builtinOptions.find(option => normalize(option.textContent.split('｜').at(-1)) === query);
+  return builtin?.value || 'missing';
+}
+$('source-search').onsubmit = event => {
+  event.preventDefault();
+  const query = new FormData(event.currentTarget).get('query').trim();
+  if (!query) { say('請填寫查詢名稱。'); return; }
+  selector.value = findSource(normalize(query));
+  showEducation(query);
+};
+$('source-form').onsubmit = event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const fields = Object.fromEntries([...new FormData(form)].map(([key,value]) => [key,value.trim()]));
+  if (!fields.key || !fields.title || !fields.original) {
+    say('請填寫查詢名稱、文件名稱與原文。');
+    return;
+  }
+  if (fields.url && !/^https?:\/\//i.test(fields.url)) {
+    say('來源網址請以 https:// 或 http:// 開頭。');
+    return;
+  }
+  const existing = state.sources.find(source => normalize(source.key) === normalize(fields.key));
+  if (existing && !confirm('已有相同查詢名稱。要更新這筆來源嗎？')) return;
+  const source = {id:existing?.id || customPrefix+id(),key:fields.key,title:fields.title,url:fields.url,original:fields.original};
+  state.sources = state.sources.filter(item => item.id !== source.id);
+  state.sources.push(source);
+  if (save()) say('已儲存來源。現在可以用查詢名稱找到它。');
+  renderSources();
+  selector.value = source.id;
+  showEducation();
+  form.reset();
+  $('source-details').open = false;
+};
+selector.onchange = () => $('education').replaceChildren();
+$('summary').onclick = () => showEducation();
+function showEducation(query) {
+  const results = $('education');
+  results.replaceChildren();
+  const topic = educationTopics[selector.value];
+  const custom = state.sources.find(source => source.id === selector.value);
+  if (!topic && !custom) {
+    const example = element('div',null,'panel stack');
+    const name = query || '範例藥品 B（模擬）';
+    example.append(
+      element('h3',name),
+      element('p','找不到可核對的仿單或衛教原文。'),
+      element('p','缺少可核對的來源，已停止產生摘要。請攜帶原藥袋，向藥師確認品項與用藥指示。')
+    );
+    results.append(example);
+    return;
+  }
+  if (custom) {
+    const original = element('article',null,'panel stack');
+    original.append(element('h3',custom.title),element('p','查詢名稱：'+custom.key),
+      element('p','已找到來源。以下顯示登錄的原文。'),element('blockquote',custom.original));
+    if (custom.url) {
+      const link = element('a','開啟資料來源');
+      link.href = custom.url;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      original.append(link);
+    } else {
+      original.append(element('small','這筆資料未提供來源網址。'));
+    }
+    results.append(original);
+    return;
+  }
+  const pair = element('div',null,'grid');
+  const summary = element('div',null,'panel stack');
+  const original = element('div',null,'panel stack');
+  summary.append(element('h3','白話摘要（預寫示範）'),element('p',topic.summary));
+  original.append(element('h3','模擬原文'),element('blockquote',topic.original),
+    element('small','來源：B06 自編模擬衛教片段，示範版第 1 版。'));
+  pair.append(summary,original);
+  results.append(pair);
+}
+$('question-form').onsubmit = event => {
+  event.preventDefault();
+  const value = new FormData(event.currentTarget).get('question').trim();
+  if (!value) { say('請輸入想詢問的問題。'); return; }
+  state.questions.push({id:id(),text:value});
+  event.currentTarget.reset();
+  if (save()) say('已儲存問題。');
+  renderQuestions();
+};
+$('reset').onclick = () => {
+  if (!confirm('要清除已新增的用藥、問題和衛教來源，並還原示範資料嗎？')) return;
+  state = demoData();
+  renderSources();
+  selector.value = 'demo';
+  $('education').replaceChildren();
+  if (save()) say('已還原示範資料。');
+  renderToday(true);
+  renderQuestions();
+};
+renderToday();
+renderQuestions();
+renderSources();
+setInterval(renderToday,1000);
+</script>
+</body>
+</html>
